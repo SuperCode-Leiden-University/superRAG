@@ -63,6 +63,7 @@ problems = dataset[bench_keys["split"]]
 n_tasks = len(problems)
 
 tot_samples = n_tasks * n_samples
+k_samples = n_samples-1
 
 # ----------------------------------------------------------------------------------------------
 if verbose>0 : print(">> loading benchmark-results")
@@ -88,10 +89,10 @@ for file_path in file_list:
     # pass@1
     comp_pass_1 = [ 0 for i in range(n_samples) ]
     test_pass_1 = [ 0 for i in range(n_samples) ]
-    # pass@best
-    comp_pass_b = 0
-    test_pass_b = 0
-    # pass@k
+    # pass@best (basically biased pass@k)
+    comp_pass_b = [ 0 for i in range(n_samples) ]
+    test_pass_b = [ 0 for i in range(n_samples) ]
+    # pass@k (unbiased)
     comp_pass_k = []
     test_pass_k = []
 
@@ -121,28 +122,28 @@ for file_path in file_list:
             llm_co2eq.append(task["emissions"]) # in g CO2eq, calculated as energy*PUE
             llm_memory.append(task["psutil_memory"]) # in MiB
 
+            comp_correct = [ 0 for i in range(n_samples) ]
+            test_correct = [ 0 for i in range(n_samples) ]
             for j in range(n_samples):
-                comp_correct = 0
-                test_correct = 0
                 sample = samples[j]
                 test = tests[j]
 
-                if True: # recheck adding the assert library explicitely for the examples
-                    fixed_examples = sandboxed_compiler("#include <assert.h>\n"+str(sample["code"]), sample["language"], k_times=1)
-                    if fixed_examples["returncode"] == 0 :
-                        comp_correct+=1 ; comp_pass_1[j]+=1
-                else:
-                    if sample["code_output"]["returncode"] == 0 :
-                        comp_correct+=1 ; comp_pass_1[j]+=1
+                if sample["code_output"]["returncode"] == 0 :
+                    comp_pass_1[j]+=1   # for pass@1
+                    comp_correct[j]=1   # for pass@k
+
                 if test["code_output"]["returncode"] == 0 :
-                    test_correct+=1 ; test_pass_1[j]+=1
+                    test_pass_1[j]+=1   # for pass@1
+                    test_correct[j]=1   # for pass@k
 
             # for pass@best
-            if comp_correct>0: comp_pass_b+=1/n_tasks
-            if test_correct>0: test_pass_b+=1/n_tasks
+            for j in range(n_samples):
+                comp_pass_b[j]+=max(comp_correct[:j]+comp_correct[:j+1])
+                test_pass_b[j]+=max(test_correct[:j]+test_correct[:j+1])
+
             # for pass@k
-            comp_pass_k.append(pass_at_k(n=n_samples, c=comp_correct, k=n_samples-1))
-            test_pass_k.append(pass_at_k(n=n_samples, c=test_correct, k=n_samples-1))
+            comp_pass_k.append(pass_at_k(n=n_samples, c=sum(comp_correct), k=k_samples))
+            test_pass_k.append(pass_at_k(n=n_samples, c=sum(test_correct), k=k_samples))
 
         # LLM stats
         llm_runtime_ave, llm_runtime_std = median_std(llm_runtime)
@@ -155,8 +156,8 @@ for file_path in file_list:
         comp_pass_1_ave, comp_pass_1_std, comp_pass_1_str = normalize(comp_pass_1, norm=n_tasks, string=True)
         test_pass_1_ave, test_pass_1_std, test_pass_1_str = normalize(test_pass_1, norm=n_tasks, string=True)
         # pass@best
-        comp_pass_b_ave, comp_pass_b_std = normalize(comp_pass_b)
-        test_pass_b_ave, test_pass_b_std = normalize(test_pass_b)
+        comp_pass_b_ave, comp_pass_b_std, comp_pass_b_str = normalize(comp_pass_b, norm=n_tasks, string=True)
+        test_pass_b_ave, test_pass_b_std, test_pass_b_str = normalize(test_pass_b, norm=n_tasks, string=True)
         # pass@k
         comp_pass_k_ave, comp_pass_k_std = normalize(comp_pass_k)
         test_pass_k_ave, test_pass_k_std = normalize(test_pass_k)
@@ -178,11 +179,13 @@ for file_path in file_list:
               f"comp_pass_1:\t{comp_pass_1_str}\n"
               f"test_pass_1:\t{test_pass_1_str}\n"
               f"-------------------------------------------\n"
-              f"comp_pass_b:\t({comp_pass_b_ave*100:.2f}, {comp_pass_b_std*100:.2f})% /// IGNORE /// \n"
-              f"test_pass_b:\t({test_pass_b_ave*100:.2f}, {test_pass_b_std*100:.2f})% /// IGNORE /// \n"
+              f"comp_pass_b:\t{comp_pass_b_str}\n"
+              f"test_pass_b:\t{test_pass_b_str}\n"
+              # f"comp_pass_b:\t({comp_pass_b_ave*100:.2f}, {comp_pass_b_std*100:.2f})%\n"
+              # f"test_pass_b:\t({test_pass_b_ave*100:.2f}, {test_pass_b_std*100:.2f})%\n"
               f"-------------------------------------------\n"
-              f"comp_pass_k:\t({comp_pass_k_ave*100:.2f}, {comp_pass_k_std*100:.2f})% /// IGNORE /// \n"
-              f"test_pass_k:\t({test_pass_k_ave*100:.2f}, {test_pass_k_std*100:.2f})% /// IGNORE /// \n"
+              f"comp_pass_k:\t({comp_pass_k_ave*100:.2f}, {comp_pass_k_std*100:.2f})%\n"
+              f"test_pass_k:\t({test_pass_k_ave*100:.2f}, {test_pass_k_std*100:.2f})%\n"
               f"===========================================\n"
               )
 

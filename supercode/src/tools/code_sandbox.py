@@ -35,6 +35,7 @@ def run_code_command(language):
     elif language == "cpp":
         ext = ".cpp"  # file extension
         gen_code_exe = gen_code_file
+        # >> g++ gen_code_temp.cpp -o gen_code_temp && ./gen_code_temp
         cmd = f"g++ {gen_code_file+ext} -o {gen_code_exe} && ./{gen_code_exe}"
         # note: the "chmod u+x filename" command may be needed to allow execution (in case it says "permissions denied")
     # ----------------------------

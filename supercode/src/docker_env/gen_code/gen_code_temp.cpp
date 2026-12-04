@@ -1,62 +1,66 @@
 #include <assert.h>
+#include <assert.h>
 #include <stdio.h>
+#include <cmath>
 #include <vector>
-#include <algorithm> // For std::sort
-#include <cassert>   // For assert
-
 using namespace std;
 
-vector<int> generate_integers(int a, int b) {
-    vector<int> result;
-    int start = min(a, b);
-    int end = max(a, b);
-
-    for (int i = start + 1; i < end; ++i) {
-        if (i % 2 == 0) {
-            result.push_back(i);
+// Function to calculate the sum of digits of a number
+int sum_of_digits(int num) {
+    int sum = 0;
+    bool is_negative = num < 0;
+    while (num != 0) {
+        int digit = num % 10;
+        if (is_negative && digit != 0) {
+            // Subtract twice the first digit if the number is negative
+            sum -= 2 * digit;
+        } else {
+            sum += digit;
         }
+        num /= 10;
     }
-
-    return result;
+    return sum;
 }
 
-void check_examples() {
-    struct TestCase {
-        int a;
-        int b;
-        vector<int> expected;
-    };
+// Function to count numbers with a positive digit sum
+int count_nums(vector<int> n) {
+    int count = 0;
+    for (int num : n) {
+        if (sum_of_digits(num) > 0) {
+            count++;
+        }
+    }
+    return count;
+}
 
-    vector<TestCase> test_cases = {
-        {2, 8, {2, 4, 6, 8}},
-        {8, 2, {2, 4, 6, 8}},
-        {10, 14, {}}
+// Function to check examples and verify the implementation
+void check_examples() {
+    vector<pair<vector<int>, int>> examples = {
+        {{}, 0},
+        {{-1, 11, -11}, 1},
+        {{1, 1, 2}, 3}
     };
 
     int n_incorrect = 0;
+    for (const auto& example : examples) {
+        vector<int> input = example.first;
+        int expected_output = example.second;
+        int actual_output = count_nums(input);
 
-    for (const auto& tc : test_cases) {
-        vector<int> result = generate_integers(tc.a, tc.b);
-        if (result != tc.expected) {
-            printf("Test failed for inputs (%d, %d): expected {", tc.a, tc.b);
-            for (size_t i = 0; i < tc.expected.size(); ++i) {
-                printf("%d%s", tc.expected[i], i < tc.expected.size() - 1 ? ", " : "");
-            }
-            printf("}, got {");
-            for (size_t i = 0; i < result.size(); ++i) {
-                printf("%d%s", result[i], i < result.size() - 1 ? ", " : "");
-            }
-            printf("}\n");
-            ++n_incorrect;
+        if (actual_output != expected_output) {
+            printf("Warning: Input: %s, Expected Output: %d, Actual Output: %d\n",
+                   input.data(), expected_output, actual_output);
+            n_incorrect++;
         }
     }
 
     if (n_incorrect == 0) {
         printf("code passed all the tests\n");
     } else {
-        printf("%d incorrect tests\n", n_incorrect);
+        printf("%d examples returned incorrect output\n", n_incorrect);
     }
 
+    // Assert statement to ensure all tests pass
     assert(n_incorrect == 0);
 }
 

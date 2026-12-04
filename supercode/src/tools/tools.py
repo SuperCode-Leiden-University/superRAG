@@ -325,7 +325,6 @@ def sandboxed_compiler(code: object, language: object, unit_tests: object=None, 
         stats_xk = {}
         ave_std_stats_dict = {}
 
-
         # run the code multiple times to capture runtime variance
         for k in range(k_times):
             # disable ANSI escape characters, because they confuse the LLM
@@ -401,9 +400,11 @@ def sandboxed_compiler(code: object, language: object, unit_tests: object=None, 
         return compiler_output
 
     except Exception as e:
+        print(f">> Error in sandboxed_compiler tool: {e}")
         return {
             "returncode" : 1,
             "compiler_output" : f"Error in sandboxed_compiler tool: {e}",
             "runtime" : None,
+            "docker_stats": None,
         }
 
