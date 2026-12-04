@@ -1,66 +1,54 @@
 #include <assert.h>
 #include <assert.h>
-#include <stdio.h>
-#include <cmath>
+#include <iostream>
 #include <vector>
-using namespace std;
+#include <cmath>
 
-// Function to calculate the sum of digits of a number
-int sum_of_digits(int num) {
-    int sum = 0;
-    bool is_negative = num < 0;
-    while (num != 0) {
-        int digit = num % 10;
-        if (is_negative && digit != 0) {
-            // Subtract twice the first digit if the number is negative
-            sum -= 2 * digit;
-        } else {
-            sum += digit;
-        }
-        num /= 10;
-    }
-    return sum;
-}
-
-// Function to count numbers with a positive digit sum
-int count_nums(vector<int> n) {
-    int count = 0;
-    for (int num : n) {
-        if (sum_of_digits(num) > 0) {
-            count++;
+// Function to check if any two numbers in the vector are closer than the given threshold
+bool has_close_elements(const std::vector<float>& numbers, float threshold) {
+    for (size_t i = 0; i < numbers.size(); ++i) {
+        for (size_t j = i + 1; j < numbers.size(); ++j) {
+            if (std::abs(numbers[i] - numbers[j]) < threshold) {
+                return true;
+            }
         }
     }
-    return count;
+    return false;
 }
 
-// Function to check examples and verify the implementation
+// Function to check the examples and print results
 void check_examples() {
-    vector<pair<vector<int>, int>> examples = {
-        {{}, 0},
-        {{-1, 11, -11}, 1},
-        {{1, 1, 2}, 3}
+    // List of input/output pairs
+    struct TestCase {
+        std::vector<float> numbers;
+        float threshold;
+        bool expected;
+    };
+
+    TestCase testCases[] = {
+        { {1.0f, 2.0f, 3.0f}, 0.5f, false },
+        { {1.0f, 2.8f, 3.0f, 4.0f, 5.0f, 2.0f}, 0.3f, true }
     };
 
     int n_incorrect = 0;
-    for (const auto& example : examples) {
-        vector<int> input = example.first;
-        int expected_output = example.second;
-        int actual_output = count_nums(input);
 
-        if (actual_output != expected_output) {
-            printf("Warning: Input: %s, Expected Output: %d, Actual Output: %d\n",
-                   input.data(), expected_output, actual_output);
-            n_incorrect++;
+    for (const auto& testCase : testCases) {
+        bool result = has_close_elements(testCase.numbers, testCase.threshold);
+        if (result != testCase.expected) {
+            std::cout << "Warning: Expected " << (testCase.expected ? "true" : "false")
+                      << ", got " << (result ? "true" : "false")
+                      << " for input " << testCase.numbers << " with threshold " << testCase.threshold << std::endl;
+            ++n_incorrect;
         }
     }
 
     if (n_incorrect == 0) {
-        printf("code passed all the tests\n");
+        std::cout << "Code passed all the tests" << std::endl;
     } else {
-        printf("%d examples returned incorrect output\n", n_incorrect);
+        std::cout << "Number of incorrect tests: " << n_incorrect << std::endl;
     }
 
-    // Assert statement to ensure all tests pass
+    // Assert statement to check if all tests passed
     assert(n_incorrect == 0);
 }
 
