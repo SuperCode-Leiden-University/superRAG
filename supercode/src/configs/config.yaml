@@ -16,7 +16,7 @@ benchmark:
     name: bigcode/humanevalpack # EffiBench/effibench-x # openai/openai_humaneval # bigcode/crosscodeeval #
     # null for chat mode (null is the equivalent of None in python)
     subset: cpp # optional: null or list of subset names (for humanevalpack is python/cpp/...)
-    baseline: true # if true evaluate the baseline first, then the agent
+    baseline: false # if true evaluate the baseline first, then the agent, if false it will reuse the baseline
     use_baseline_best: false # if true use the best of n samples, otherwise use the first sample
 
     model_list:
