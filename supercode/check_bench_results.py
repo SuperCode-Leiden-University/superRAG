@@ -4,6 +4,7 @@ import subprocess, os
 import ast
 import tempfile
 import math
+import pandas as pd
 from scipy import stats
 
 
@@ -47,9 +48,11 @@ def median_std(array):
 
 # ----------------------------------------------------------------------------------------------
 # load vars
+plot_stats_path = "supercode/paper-plots/plot_stats.json"
+with open(plot_stats_path, "w") as f: f.close() # reset the file
+
 benchmark_path = benchmark_args["name"]
 bench_name = benchmark_path[benchmark_path.find("/") + 1:]  # NB: benchmark_path="openai/openai_humaneval")
-baseline = benchmark_args["baseline"]
 bench_subset = benchmark_args["subset"]  # optional argument, some benchmarks are divided in subsets
 model_list = benchmark_args["model_list"]
 n_samples = coder_multi_sampl_args["num_return_sequences"]  # this is for parallel sampling
@@ -58,7 +61,7 @@ n_samples = coder_multi_sampl_args["num_return_sequences"]  # this is for parall
 # importing the benchmark-results from hugging face
 if verbose>0 : print(">> reading the problems")
 bench_keys = benchmark_keys(benchmark_path)
-dataset = load_dataset("openai/openai_humaneval")
+dataset = load_dataset(benchmark_path)
 problems = dataset[bench_keys["split"]]
 n_tasks = len(problems)
 
@@ -74,7 +77,7 @@ for model_id in model_list:
     model_files = get_filenames(model_name, bench_name, bench_subset, n_samples) # baseline and benchmark
     file_list.extend(model_files)
 
-performance_plot = {}
+plot_stats = {}
 
 for file_path in file_list:
     file_name = file_path[file_path.rfind("/")+1:]
@@ -187,32 +190,29 @@ for file_path in file_list:
               f"comp_pass_k:\t({comp_pass_k_ave*100:.2f}, {comp_pass_k_std*100:.2f})%\n"
               f"test_pass_k:\t({test_pass_k_ave*100:.2f}, {test_pass_k_std*100:.2f})%\n"
               f"===========================================\n"
-              )
+        )
 
-
-        # for the plot: baseline(ex, test)+bench(ex, test), variance
-        # performance_plot["comp_pass_1_ave"] = round(comp_pass_1_ave, 2)
-        # performance_plot["comp_pass_1_std"] = round(comp_pass_1_std, 2)
-        # performance_plot["test_pass_1_ave"] = round(test_pass_1_ave, 2)
-        # performance_plot["test_pass_1_std"] = round(test_pass_1_std, 2)
-        #
-        # performance_plot["comp_pass_k_ave"] = round(comp_pass_k_ave, 2)
-        # performance_plot["comp_pass_k_std"] = round(comp_pass_k_std, 2)
-        # performance_plot["test_pass_k_ave"] = round(test_pass_k_ave, 2)
-        # performance_plot["test_pass_k_std"] = round(test_pass_k_std, 2)
-        #
-        # performance_plot["llm_runtime_ave"] = llm_runtime_ave
-        # performance_plot["llm_runtime_std"] = llm_runtime_std
-        # performance_plot["llm_cputime_ave"] = llm_cputime_ave
-        # performance_plot["llm_cputime_std"] = llm_cputime_std
-        # performance_plot["llm_energy_ave"]  = llm_energy_ave
-        # performance_plot["llm_energy_std"]  = llm_energy_std
-        # performance_plot["llm_co2eq_ave"]   = llm_co2eq_ave
-        # performance_plot["llm_co2eq_std"]   = llm_co2eq_std
-        # performance_plot["llm_memory_ave"]  = llm_memory_ave
-        # performance_plot["llm_memory_std"]  = llm_memory_std
-
-        # print(f"\nstats: {performance_plot}\n")
-
+        plot_stats[file_name] = {
+            "llm stats": {
+                "llm runtime (s)":          (llm_runtime_ave, llm_runtime_std),
+                "llm cputime (s)":          (llm_cputime_ave, llm_cputime_std),
+                "llm energy (Wh)":          (llm_energy_ave*1000, llm_energy_std*1000),
+                "llm emissions (g CO2eq)":  (llm_co2eq_ave*1000, llm_co2eq_std*1000),
+                "llm memory":               (llm_memory_ave, llm_memory_std)
+            },
+            "code correctness": {
+                "val pass@1 (%) ":      (comp_pass_1_ave*100, comp_pass_1_std*100),
+                "test pass@1 (%)":      (test_pass_1_ave*100, test_pass_1_std*100),
+                "val pass@best (%) ":   (comp_pass_b_ave*100, comp_pass_b_std*100),
+                "test pass@best (%)":   (test_pass_b_ave*100, test_pass_b_std*100),
+                "val pass@k (%) ":      (comp_pass_k_ave*100, comp_pass_k_std*100),
+                "test pass@k (%)":      (test_pass_k_ave*100, test_pass_k_std*100),
+            },
+        }
         if "benchmark" in file_name: print("\n\n")
 
+
+# save to JSONL (one JSON object per line)
+with open(plot_stats_path, 'a', encoding='utf-8') as f:
+    f.write(json.dumps(plot_stats, ensure_ascii=False) + '\n')
+    f.close()

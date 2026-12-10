@@ -338,7 +338,7 @@ def sandboxed_compiler(code: object, language: object, unit_tests: object=None, 
                 f"{docker_cmd} bash -c '{time_cmd} {code_cmd}'",
                 #["docker", "run", "-m", "0.5g", "--mount", "type=bind,src="+abs_docker_path+",dst=/workspace", "--rm", "sandbox_code", "python3", docker_code_path],
                 # -m is memory, must be between 6m and 1g (adding "--memory-swap", "512m" will forbit memory swaps)
-                shell=True,
+                shell=False, # I just want the docker command
                 capture_output=True,
                 text=True,
                 timeout=docker_args['timeout'] # seconds
