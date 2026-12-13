@@ -67,6 +67,7 @@ tool_manager_revise = "Use the tools results to improve your previous answer and
 ########################################################################################################################
 
 def bench_prompt(prompt, language, baseline):
+    comment = "#" if language=="python" else "//"
     if baseline: benchmark_prompt = f"Write a {language} function based on the following description:\n{prompt}\n"
     else: benchmark_prompt = f"Improve this {language} function based the feedback from tools and the following description:\n{prompt}\n"
 
@@ -105,6 +106,16 @@ The only exception to this rule is when no examples are provided: in this case y
     if not baseline: benchmark_prompt += """
 If the function already produces the correct results, you should focus on optimizing for performance and minimize total/real runtime.
 Make sure that the function is still correct after you change it.
+"""
+    benchmark_prompt += f"""
+Always include the code for the function using the following format:
+```{language}
+{comment} import libraries
+{comment} define the function based on the instructions
+{comment} define the function `check_examples`
+{comment} call `check_examples`
+{comment} finally print 'end of the code'
+```
 """
     return benchmark_prompt
 
