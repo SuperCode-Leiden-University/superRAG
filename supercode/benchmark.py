@@ -119,7 +119,7 @@ def run_benchmark(agent, model_id, benchmark_args):
             
             if verbose > 0: print("\n......................................")
             call_args = {
-                "user_prompt": bench_prompt(prompt, language, baseline),
+                "user_prompt": bench_prompt(prompt, benchmark_args["subset"], baseline),
                 "baseline_code": baseline_code, "code_language": language, "baseline_output": compiler_output,
                 "reset_memory": True, "baseline": False
             }
@@ -139,7 +139,9 @@ def run_benchmark(agent, model_id, benchmark_args):
             save_completion(task_id, agent_resources, index, completions_results, test_results, filepath=filename)
 
         print(f"start time: {start_time}, elapsed since: {datetime.now()-start_time}")
-        if check_single_task is not None: break
+        if check_single_task is not None:
+            if verbose > 4: print("\n>> chat history:") ; agent.print_chat_history()
+            break
 
 
 ##############################################################################

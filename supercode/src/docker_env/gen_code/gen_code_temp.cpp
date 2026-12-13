@@ -1,58 +1,63 @@
 #include <assert.h>
+#undef NDEBUG
+#include<assert.h>
 #include <assert.h>
-#include <iostream>
-#include <vector>
-#include <cmath>
+#include <assert.h>
+#include<stdlib.h>
+#include<vector>
+#include<string>
+#include<assert.h> 
+#undef NDEBUG 
+using namespace std;
 
-// Function to check if any two numbers in the vector are closer than the given threshold
-bool has_close_elements(const std::vector<float>& numbers, float threshold) {
-    for (size_t i = 0; i < numbers.size(); ++i) {
-        for (size_t j = i + 1; j < numbers.size(); ++j) {
-            if (std::abs(numbers[i] - numbers[j]) < threshold) {
-                return true;
-            }
+// import libraries
+#include<stdlib.h>
+#include<vector>
+#include<string>
+#include<assert.h> 
+#undef NDEBUG 
+using namespace std;
+
+// define the function based on the instructions
+bool below_zero(vector<int> operations){
+    int balance = 0;
+    for (int op : operations) {
+        balance += op;
+        if (balance < 0) {
+            return true;
         }
     }
     return false;
 }
 
-// Function to check the examples and print results
-void check_examples() {
-    // List of input/output pairs
-    struct TestCase {
-        std::vector<float> numbers;
-        float threshold;
-        bool expected;
+// define the function `check_examples`
+void check_examples(){
+    vector<pair<vector<int>, bool>> examples = {
+        {{1, 2, 3}, false},
+        {{1, 2, -4, 5}, true}
     };
-
-    TestCase testCases[] = {
-        { {1.0f, 2.0f, 3.0f}, 0.5f, false },
-        { {1.0f, 2.8f, 3.0f, 4.0f, 5.0f, 2.0f}, 0.3f, true }
-    };
-
     int n_incorrect = 0;
-
-    for (const auto& testCase : testCases) {
-        bool result = has_close_elements(testCase.numbers, testCase.threshold);
-        if (result != testCase.expected) {
-            std::cout << "Warning: Expected " << (testCase.expected ? "true" : "false")
-                      << ", got " << (result ? "true" : "false")
-                      << " for input " << testCase.numbers << " with threshold " << testCase.threshold << std::endl;
-            ++n_incorrect;
+    for (const auto& [operations, expected] : examples) {
+        bool result = below_zero(operations);
+        if (result != expected) {
+            cout << "Warning: Expected " << expected << " but got " << result << " for operations: " << operations << endl;
+            n_incorrect++;
         }
     }
-
-    if (n_incorrect == 0) {
-        std::cout << "Code passed all the tests" << std::endl;
-    } else {
-        std::cout << "Number of incorrect tests: " << n_incorrect << std::endl;
-    }
-
-    // Assert statement to check if all tests passed
+    cout << (n_incorrect == 0 ? "code passed all the tests" : to_string(n_incorrect) + " tests failed") << endl;
     assert(n_incorrect == 0);
 }
 
-int main() {
+// call `check_examples`
+int main(){
     check_examples();
+    assert (below_zero({}) == false);
+    assert (below_zero({1, 2, -3, 1, 2, -3}) == false);
+    assert (below_zero({1, 2, -4, 5, 6}) == true);
+    assert (below_zero({1, -1, 2, -2, 5, -5, 4, -4}) == false);
+    assert (below_zero({1, -1, 2, -2, 5, -5, 4, -5}) == true);
+    assert (below_zero({1, -2, 2, -2, 5, -5, 4, -4}) == true);
+
+    cout << "end of the code" << endl;
     return 0;
 }
